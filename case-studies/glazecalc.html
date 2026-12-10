@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Case Study: Reviving Glazecalc &amp; Directing AI Agents — Aaron Filson</title>
+  <meta name="description" content="How a dormant 2017 AngularJS app became a 105-language, 4,450-test, Observatory A+ product with an OAuth 2.1 MCP server on ~$13/month — and what CI gates caught.">
+  <link rel="canonical" href="https://aaronfilson.github.io/case-studies/glazecalc.html">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Reviving a 2017 Glaze Calculator &amp; Directing AI Agents with Guardrails">
+  <meta property="og:description" content="Domain-first refactoring, keyless $13/mo AWS Graviton deploys, OAuth 2.1 for MCP clients, blind back-translation across 105 languages, and bugs caught by automated checks.">
+  <meta property="og:url" content="https://aaronfilson.github.io/case-studies/glazecalc.html">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('af-theme');
+        if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      } catch (_) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark" aria-hidden="true">AF</span>
+        <span>Aaron Filson</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="../index.html">Overview</a>
+        <a href="glazecalc.html" aria-current="page">Glazecalc Case Study</a>
+        <a href="studiomanager-architecture.html">Studio Manager Architecture</a>
+        <a href="https://github.com/AaronFilson/glazecalc">Repo</a>
+        <a href="https://glazecalcapp.com">Live App</a>
+        <button id="theme-toggle" class="theme-btn" type="button">Dark theme</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <header class="article-header">
+      <div class="prose-wrap">
+        <div class="breadcrumb"><a href="../index.html">← Back to Portfolio Overview</a></div>
+        <div class="case-kicker">Engineering Case Study · Legacy Modernization, Security &amp; AI Guardrails</div>
+        <h1>Reviving a 2017 Glaze Calculator — and Directing Coding Agents Without Trusting the Author</h1>
+        <p class="article-meta">
+          System: <a href="https://glazecalcapp.com">glazecalcapp.com</a> ·
+          Source: <a href="https://github.com/AaronFilson/glazecalc">github.com/AaronFilson/glazecalc</a> ·
+          31 Architecture Decision Records
+        </p>
+      </div>
+    </header>
+
+    <article class="article-body">
+      <div class="prose-wrap">
+        <p>
+          <strong>Glazecalc</strong> started in 2017 as a learning project: a chemistry calculator for potters who mix glazes
+          from powdered minerals and need to know the unity molecular formula (UMF) those minerals become in the kiln. It was
+          written in AngularJS with Gulp and Webpack, an Express 4 API, and MongoDB on mLab, running on an EC2 instance started
+          by hand. By 2026 the site had been down after an instance reboot with nothing configured to bring it back.
+        </p>
+        <p>
+          This case study covers how I rebuilt it into a maintained, SLSA-attested product serving <strong>105 languages</strong>
+          and <strong>24,400+ prerendered pages</strong> on a ~$13/month operational budget — and how automated verification gates
+          caught subtle mistakes while directing an AI coding agent.
+        </p>
+
+        <h2>1. Where It Started</h2>
+        <ul>
+          <li><strong>Domain math entangled in UI controllers:</strong> Glaze chemistry lived inside AngularJS page controllers with hand-typed molar masses and zero unit tests. It mostly worked, with no way to prove where it did not.</li>
+          <li><strong>End-of-life stack:</strong> AngularJS reached EOL in 2021, mLab shut down in 2020, and the 2017 build toolchain no longer installed cleanly.</li>
+          <li><strong>Fragile manual operations:</strong> Deployments meant SSHing in, pulling, and restarting by hand. Any reboot was an outage, costing ~$15–17/month for a handful of users.</li>
+        </ul>
+
+        <h2>2. Sequence of the Rebuild</h2>
+        <h3>Chemistry first (pure domain extraction)</h3>
+        <p>
+          Before touching the UI or framework, I extracted all glaze chemistry into a pure, stateless library (later published as
+          <a href="https://github.com/AaronFilson/glazecalc-core"><code>glazecalc-core</code></a> and
+          <a href="https://github.com/AaronFilson/glazecalc-catalog"><code>glazecalc-catalog</code></a>): molar masses derived from
+          IUPAC atomic weights, chemical formula to weight-percent analysis with loss on ignition (LOI), and recipe-to-UMF math.
+          Its test suite checks hand-worked reference calculations such as potash feldspar’s analysis and Bernard Leach’s
+          “4321” celadon — verified identically across V8 (Node), JavaScriptCore, and SpiderMonkey. Once the chemistry was locked
+          down, everything around it could be replaced safely.
+        </p>
+
+        <h3>Modernizing client and server with minimal build friction</h3>
+        <p>
+          The client was rebuilt in <strong>Angular 22</strong> using standalone components, signals, zoneless change detection
+          (no <code>zone.js</code>), and strict template type-checking. The API moved to <strong>Express 5</strong> and
+          <strong>Mongoose 9</strong> on <strong>Node 24</strong>, executing <code>.ts</code> files natively without a separate
+          transpilation build step (<a href="https://github.com/AaronFilson/glazecalc/blob/master/docs/adr/0008-typescript-server-without-a-build.md">ADR 8</a>).
+          Every query enforces ownership scoping to the signed-in principal.
+        </p>
+
+        <h3>Keyless production on ~$13/month</h3>
+        <pre><code>Browser ──HTTPS──▶ nginx (Let's Encrypt, layered CSP nonces/hashes, Observatory A+)
+                     └──▶ Node 24 / Express 5 (/api + 24,400+ SSG Angular pages)
+                            ├──▶ MongoDB 9 (capped cache on 1 GB Graviton t4g.micro)
+                            ├──▶ Amazon SES (DKIM / SPF / DMARC transactional email)
+                            └──▶ Nightly mongodump to S3 + EBS snapshots &amp; CloudWatch
+
+GitHub Actions (OIDC, no stored AWS keys) ──SSM Document──▶ Pull GHCR image + healthcheck rollback</code></pre>
+        <p>
+          GitHub Actions obtains short-lived AWS credentials via OIDC for an IAM role scoped to run a single SSM document on
+          one instance, accepting only a validated image tag parameter. There is no SSH access, no stored cloud keys, and any
+          failed post-deploy health check automatically rolls back to the prior container image.
+        </p>
+
+        <h2>3. Engineering Problems Worth Telling</h2>
+        <ul>
+          <li>
+            <strong>Revoking stateless JWTs &amp; hardening sessions:</strong> Plain JWTs cannot be withdrawn on password reset.
+            Each user record now carries a monotonic token version embedded in every JWT; changing a password increments the
+            version, invalidating older sessions across all devices immediately. Tokens moved out of <code>localStorage</code>
+            into <code>httpOnly</code>, <code>SameSite=Strict</code> cookies paired with CSRF validation, WebAuthn passkeys,
+            TOTP MFA, recovery codes, and Google/GitHub/Microsoft OIDC (linked strictly by provider subject ID, never silently by email).
+          </li>
+          <li>
+            <strong>Zero-friction trials without breaking unique email invariants:</strong> Rather than maintaining separate shadow
+            tables for anonymous trials, each trial creates a real account with a generated name (<em>“speckled quiet kilns”</em>)
+            and a unique address under the IETF-reserved <code>.invalid</code> TLD. Converting a trial to a permanent account
+            updates the record in place with zero data migration.
+          </li>
+          <li>
+            <strong>Email from an IMDS-hop-restricted container:</strong> Limiting EC2 instance metadata to one network hop prevents
+            containers from borrowing the host’s IAM role. Rather than weakening container isolation, the app sends through Amazon
+            SES over SMTP using send-only credentials stored encrypted in SSM Parameter Store.
+          </li>
+          <li>
+            <strong>Honest chemistry for discontinued &amp; leaded materials:</strong> Historic recipes rely on materials that closed
+            (Custer Spar in 2023) or toxic lead frits. Glazecalc distinguishes true gram-for-gram swaps from shifts requiring
+            recalculation, uses a regularized weighted least-squares solver to fit the target UMF while changing as few ingredients
+            as possible, and models lead-free boron/alkali replacements alongside thermal expansion shifts (since crazing is the
+            primary failure mode of converted glazes).
+          </li>
+          <li>
+            <strong>AI assistants via OAuth 2.1 &amp; human confirmation:</strong> Glazecalc exposes a stateless MCP server listed in
+            the official MCP Registry (<code>com.glazecalcapp/glazecalc</code>) and tested against the official MCP conformance suite
+            in CI. Rather than rolling fragile custom OAuth flows, it embeds the OpenID-certified <code>oidc-provider</code> authorization
+            server (PKCE, refresh-token rotation, resource indicators) and holds AI-initiated mutations for explicit user confirmation
+            with trash/rollback audit history.
+          </li>
+          <li>
+            <strong>Translating safety guidance across 105 languages on zero translation budget:</strong> Translations combine
+            supplier-catalogue glossaries, staged review, and a <strong>blind back-translation pass</strong> on all kiln and chemical
+            safety text (translating back to English without seeing the source). Back-translation caught subtle hazards human and AI
+            first-pass reviews missed — such as <em>“locked storage”</em> softening to <em>“closed storage”</em>, or a respirator warning
+            narrowing to outdoor use only. CI enforces placeholder, plural, number, unit, and link parity across all 105 locales.
+          </li>
+        </ul>
+
+        <h2>4. Directing an AI Coding Agent Under Deterministic Gates</h2>
+        <p>
+          Most 2026 implementation commits carry a <code>Co-Authored-By: Claude</code> trailer. I treated the coding agent the way
+          I lead a fast engineer: I owned the product scope, written plans, ADR trade-offs, security reviews, and deploy approvals,
+          while CI gates refused to trust the author.
+        </p>
+        <div class="callout">
+          <p>
+            <strong>Real defects caught by automated gates before production:</strong>
+          </p>
+        </div>
+        <ul>
+          <li><strong>Test-only globals leaked into production compilation:</strong> A test helper referencing Vitest’s <code>vi</code> global was moved into a shared module compiled by the production Angular build. Unit tests passed; CI’s production build halted immediately.</li>
+          <li><strong> Prettier line-wrapping blind spot in README verification:</strong> An early version of <code>scripts/readme-numbers.mjs</code> matched single-line claims only, silently skipping numbers Prettier wrapped across lines. Adding an independent <code>mention</code> detector turned any unreadable number mention into a hard CI failure — immediately catching a 92% vs. 91.41% drift.</li>
+          <li><strong>Linux vs. Windows font metrics at 320px:</strong> Playwright tests passed on Windows locally, then failed in Ubuntu CI because wider Linux glyphs pushed a recipe table 29px past a 320px phone viewport. Running Linux Playwright inside WSL Docker (<code>npm run test:e2e:linux</code>) made viewport &amp; WCAG 2.2 AA axe checks deterministic across environments.</li>
+          <li><strong>Dependency vulnerability audit before merge:</strong> A suggested Lighthouse wrapper arrived with nine high-severity transitive advisories; <code>npm audit</code> blocked it before commit.</li>
+        </ul>
+
+        <h2>5. Results &amp; Known Single-Node Boundaries</h2>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Measure</th>
+                <th>2017 Baseline</th>
+                <th>Current Production (Dec 2026)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Automated CI tests</td>
+                <td>Basic API route checks</td>
+                <td><strong>4,450+</strong> (2,200+ server, 1,750+ Angular, 450+ Playwright + axe WCAG 2.2 AA)</td>
+              </tr>
+              <tr>
+                <td>Statement coverage</td>
+                <td>Unmeasured</td>
+                <td><strong>97%</strong> server · <strong>99%</strong> Angular client · <strong>98%+</strong> core branch coverage</td>
+              </tr>
+              <tr>
+                <td>Sourced materials &amp; colorants</td>
+                <td>53 (unsourced)</td>
+                <td><strong>237</strong> (196 materials + 41 colorants/additives with manufacturer data sheets)</td>
+              </tr>
+              <tr>
+                <td>Languages &amp; SSG reach</td>
+                <td>English only, client-only SPA</td>
+                <td><strong>105 languages</strong> (incl. RTL) · <strong>24,400+</strong> prerendered &amp; hydrated pages + offline PWA</td>
+              </tr>
+              <tr>
+                <td>Security &amp; supply chain</td>
+                <td>Plain JWT in <code>localStorage</code></td>
+                <td>Mozilla Observatory <strong>A+ (120)</strong>, Passkeys/TOTP, OAuth 2.1 MCP server, SBOM + signed SLSA provenance</td>
+              </tr>
+              <tr>
+                <td>Throughput &amp; cost</td>
+                <td>~$15–17/mo, manual SSH</td>
+                <td><strong>~$13/mo</strong> Graviton <code>t4g.micro</code>; ~250 req/s burst (p95 270 ms); keyless OIDC + auto-rollback</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          <strong>Explicit architectural limits (documented in ADR 1):</strong> Running app, nginx, and standalone MongoDB on a
+          single 1 GB <code>t4g.micro</code> keeps hosting sustainable at ~$13/month for a free community tool, at the cost of
+          in-process rate-limit counters, CPU-credit burst ceilings, and nightly S3 backup RPO rather than multi-node replica-set
+          failover. Scaling horizontally is a known, documented step: externalize rate-limit state to Redis/Valkey, step up
+          instance memory, move MongoDB to a replica set, and put a CDN in front of public SSG routes.
+        </p>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div>
+        <a href="../index.html">← Portfolio Overview</a> · <a href="studiomanager-architecture.html">Next: Studio Manager Architecture →</a>
+      </div>
+      <div class="footer-links">
+        <a href="https://glazecalcapp.com">glazecalcapp.com</a>
+        <a href="https://github.com/AaronFilson/glazecalc">GitHub Repository</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../assets/site.js" defer></script>
+</body>
+</html>
