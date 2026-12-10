@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Architecture Study: Studio Manager Multi-Tenant SaaS — Aaron Filson</title>
+  <meta name="description" content="Architectural walkthrough of Studio Manager: Java 25, Spring Boot 4.1, Spring Modulith, PostgreSQL 18 RLS, double-entry accounting ledger, Kafka outbox, and MCP OAuth 2.1.">
+  <link rel="canonical" href="https://aaronfilson.github.io/case-studies/studiomanager-architecture.html">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Multi-Tenant Isolation, Double-Entry Ledgers &amp; Propose/Approve MCP in Java 25">
+  <meta property="og:description" content="How Studio Manager enforces tenant isolation, balanced accounting, module boundaries, keyless Azure/GCP identity federation, and safe AI mutations.">
+  <meta property="og:url" content="https://aaronfilson.github.io/case-studies/studiomanager-architecture.html">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('af-theme');
+        if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      } catch (_) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark" aria-hidden="true">AF</span>
+        <span>Aaron Filson</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="../index.html">Overview</a>
+        <a href="glazecalc.html">Glazecalc Case Study</a>
+        <a href="studiomanager-architecture.html" aria-current="page">Studio Manager Architecture</a>
+        <a href="https://github.com/AaronFilson/studiomanager">Repo</a>
+        <button id="theme-toggle" class="theme-btn" type="button">Dark theme</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <header class="article-header">
+      <div class="prose-wrap">
+        <div class="breadcrumb"><a href="../index.html">← Back to Portfolio Overview</a></div>
+        <div class="case-kicker">Architecture Study · Enterprise Java 25, Multi-Tenant SaaS &amp; Applied AI</div>
+        <h1>Designing Multi-Tenant Financial &amp; AI-Assisted Operations SaaS in Java 25 and Spring Modulith</h1>
+        <p class="article-meta">
+          Source: <a href="https://github.com/AaronFilson/studiomanager">github.com/AaronFilson/studiomanager</a> ·
+          26 Architecture Decision Records · STRIDE Threat Model · Deployed on Azure Container Apps via Terraform
+        </p>
+      </div>
+    </header>
+
+    <article class="article-body">
+      <div class="prose-wrap">
+        <p>
+          <strong>Studio Manager</strong> is an open-source multi-tenant B2B operations platform for community pottery studios,
+          handling piece tracking, kiln queues, firing-fee billing, member balances and artist consignment payouts, inventory
+          par levels, supplier invoice extraction, and AI-assisted studio management over the Model Context Protocol (MCP).
+        </p>
+        <p>
+          Drawing on lessons from enterprise restaurant accounting software, the system is designed around one rule:
+          <strong>tenant isolation, financial balance, contract drift, and AI safety must be enforced structurally by the database,
+          compiler, and runtime — not left to developer convention.</strong>
+        </p>
+
+        <h2>1. Modular Monolith With Test-Verified Boundaries</h2>
+        <p>
+          Microservices impose distributed-transaction and operational overhead long before an early-stage SaaS needs independent
+          team scaling. Studio Manager ships as a single deployable <strong>Spring Boot 4.1</strong> application on
+          <strong>Java 25</strong> organized into 16 <strong>Spring Modulith</strong> domain modules (<code>studio</code>,
+          <code>access</code>, <code>piece</code>, <code>kiln</code>, <code>schedule</code>, <code>ledger</code>,
+          <code>supplies</code>, <code>maintenance</code>, <code>glaze</code>, <code>invoice</code>, <code>proposal</code>,
+          <code>notify</code>, <code>webhook</code>, <code>apitoken</code>, <code>admin</code>, and <code>demo</code>).
+        </p>
+        <ul>
+          <li><strong>Verified encapsulation:</strong> A JUnit Modulith verification test fails CI on any illegal cross-module package import or cyclic dependency and emits PlantUML component diagrams automatically.</li>
+          <li><strong>Contract-first clients:</strong> Server controller interfaces and the shared TypeScript client (consumed by both the <strong>React 19</strong> web app and <strong>Expo / React Native</strong> mobile app) are generated from <code>studiomanager.yaml</code> (OpenAPI). Any uncommitted generated-client drift fails CI.</li>
+          <li><strong>Static null &amp; bug analysis:</strong> Java main sources compile with <strong>Error Prone</strong> and <strong>NullAway</strong> in JSpecify mode under <code>-Werror</code>.</li>
+        </ul>
+
+        <h2>2. Two-Layer Multi-Tenant Isolation</h2>
+        <p>
+          Application-layer <code>WHERE studio_id = ?</code> filters alone fail open if a single query forgets the predicate.
+          Studio Manager layers two independent mechanisms (<a href="https://github.com/AaronFilson/studiomanager/blob/main/docs/adr/0003-tenant-isolation-with-row-level-security.md">ADR 3</a>,
+          <a href="https://github.com/AaronFilson/studiomanager/blob/main/docs/adr/0021-hibernate-with-tenant-id-for-the-write-side.md">ADR 21</a>):
+        </p>
+        <pre><code>HTTP / MCP Request
+  └──▶ Java 25 ScopedValue binds verified TenantContext
+         ├──▶ Layer 1 (Write &amp; ORM): Hibernate @TenantId populates &amp; filters studio_id
+         └──▶ Layer 2 (Database Floor): Per-transaction SET LOCAL binds PostgreSQL 18 RLS policy
+                └──▶ Startup guard refuses boot if DB role has BYPASSRLS or superuser privileges</code></pre>
+        <ul>
+          <li><strong>Startup bypass guard:</strong> On boot, the API inspects its own PostgreSQL role attributes and refuses to start if misconfigured with <code>SUPERUSER</code> or <code>BYPASSRLS</code>.</li>
+          <li><strong>Role-ceiling background principals:</strong> Scheduled and async jobs execute under an explicit system principal bounded by a role ceiling rather than disabling tenant checks.</li>
+        </ul>
+
+        <h2>3. Double-Entry Accounting &amp; Transactional Outbox</h2>
+        <ul>
+          <li>
+            <strong>Database-enforced balanced books (<a href="https://github.com/AaronFilson/studiomanager/blob/main/docs/adr/0009-double-entry-ledger.md">ADR 9</a>):</strong>
+            Member stored value, firing fees, tax by effective date, consignment splits, and instructor payables record into an
+            immutable double-entry journal. Database constraints reject unbalanced journal entries, and <strong>jqwik</strong>
+            property-based tests with shrinking Hammer multi-step fee, refund, and split invariants across generated edge cases.
+          </li>
+          <li>
+            <strong>Transactional outbox (<a href="https://github.com/AaronFilson/studiomanager/blob/main/docs/adr/0011-transactional-outbox-for-email.md">ADRs 11, 14, 15</a>):</strong>
+            Outbound emails (Azure Communication Services), SSRF-safe HMAC-signed customer webhooks, and optional
+            <strong>Apache Kafka</strong> domain events (governed by an AsyncAPI 3.0 contract) publish through Spring Modulith’s
+            transactional event publication registry — preventing phantom notifications on rollback and guaranteeing retry on transient downstream failure.
+          </li>
+        </ul>
+
+        <h2>4. Human-in-the-Loop MCP OAuth 2.1 &amp; Multi-Provider Invoice Evals</h2>
+        <p>
+          AI integrations in line-of-business software fail when assistants either lack scoped user identity or mutate operational
+          records without oversight.
+        </p>
+        <ul>
+          <li>
+            <strong>Propose-and-approve MCP server (<a href="https://github.com/AaronFilson/studiomanager/blob/main/docs/adr/0022-mcp-on-the-official-sdk.md">ADRs 22 &amp; 26</a>):</strong>
+            Built on the official MCP Java SDK, authenticating via personal API tokens or audience-bound <strong>MCP OAuth 2.1</strong>
+            tokens (RFC 9728 / 7591 / 8707 metadata via a Spring Authorization Server bridge alongside Microsoft Entra External ID).
+            Callers see only tools permitted by their live studio RBAC permissions and token scopes. Read tools execute directly;
+            state-changing tools create <strong>pending proposals</strong> that staff review and approve or reject in the UI.
+          </li>
+          <li>
+            <strong>Unified invoice-extraction interface &amp; side-by-side evals (<a href="https://github.com/AaronFilson/studiomanager/blob/main/docs/adr/0018-invoice-readers.md">ADR 18</a>):</strong>
+            Studios upload supplier PDFs/images to extract line items and update supply purchase prices. Three readers sit behind
+            one provider interface — <strong>Claude</strong> (studio BYO key, encrypted at rest), <strong>Azure Document Intelligence</strong>,
+            and <strong>Google Document AI</strong> (reached keylessly from Azure via cross-cloud Workload Identity Federation) —
+            with per-tenant monthly page caps and a <em>Compare Readers</em> mode showing extracted lines side by side against public invoice eval sets.
+          </li>
+        </ul>
+
+        <h2>5. Passwordless Cloud Delivery &amp; Cold-Start Tuning</h2>
+        <ul>
+          <li><strong>Zero stored secrets in CI or DB access:</strong> GitHub Actions authenticates to Azure via OIDC federation to plan and apply <strong>Terraform</strong> (checked by <code>terraform test</code> and TFLint). Flyway migrations run as a dedicated container job under a separate managed identity before API rollout, and the runtime API authenticates to PostgreSQL 18 via Azure Managed Identity tokens.</li>
+          <li><strong>Scale-to-zero with JVM AOT cache (<a href="https://github.com/AaronFilson/studiomanager/blob/main/docs/adr/0008-jvm-aot-cache-for-cold-starts.md">ADR 8</a>):</strong> Azure Container Apps scales idle dev revisions to zero; training a Java 25 AOT cache during container image build trims JVM cold-start latency when waking on demand.</li>
+        </ul>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div>
+        <a href="../index.html">← Portfolio Overview</a> · <a href="glazecalc.html">← Previous: Glazecalc Case Study</a>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/AaronFilson/studiomanager">GitHub Repository</a>
+        <a href="https://github.com/AaronFilson/studiomanager/tree/main/docs/adr">All 26 ADRs</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../assets/site.js" defer></script>
+</body>
+</html>

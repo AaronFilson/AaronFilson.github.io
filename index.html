@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aaron Filson — Senior Full Stack &amp; Backend Software Engineer</title>
+  <meta name="description" content="Senior Full Stack Software Engineer in Tacoma, WA (open to remote roles). Java/Spring Boot, TypeScript/Node.js, Angular, React, Python, Go, Rust, and Rails across AWS, Azure, and GCP.">
+  <link rel="canonical" href="https://aaronfilson.github.io/">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Aaron Filson — Senior Full Stack Software Engineer">
+  <meta property="og:description" content="Production SaaS, accounting data models, AI/MCP authorization servers, and scientific engineering software across Java 25, TypeScript, Angular, React, Python, Go, Rust, and Rails.">
+  <meta property="og:url" content="https://aaronfilson.github.io/">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('af-theme');
+        if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      } catch (_) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="assets/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    "name": "Aaron Filson",
+    "jobTitle": "Senior Full Stack Software Engineer",
+    "url": "https://aaronfilson.github.io/",
+    "address": {
+      "@type": "PostalAddress",
+      "addressLocality": "Tacoma",
+      "addressRegion": "WA",
+      "addressCountry": "US"
+    },
+    "sameAs": [
+      "https://github.com/AaronFilson",
+      "https://www.linkedin.com/in/aaronfilson/"
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark" aria-hidden="true">AF</span>
+        <span>Aaron Filson</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="index.html" aria-current="page">Overview</a>
+        <a href="#experience">Experience</a>
+        <a href="#case-studies">Case Studies</a>
+        <a href="#systems">Systems</a>
+        <a href="#guardrails">AI &amp; Quality</a>
+        <a href="https://github.com/AaronFilson">GitHub</a>
+        <a href="https://www.linkedin.com/in/aaronfilson/">LinkedIn</a>
+        <button id="theme-toggle" class="theme-btn" type="button">Dark theme</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="wrap">
+        <div class="eyebrow">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>Tacoma, WA · Open to Remote Senior Engineering Roles</span>
+        </div>
+        <h1>Production systems with clear contracts, trustworthy data, and deterministic gates.</h1>
+        <p class="hero-lead">
+          I’m a senior full-stack and backend engineer building production web applications in
+          <strong>Java / Spring Boot</strong>, <strong>TypeScript / Node.js</strong>, <strong>Angular</strong>, and
+          <strong>React</strong> — alongside cryptographic, GPU, and scientific engineering tools in
+          <strong>Python</strong>, <strong>Go</strong>, <strong>Rust</strong>, <strong>Ruby on Rails</strong>, and
+          <strong>C++</strong> — shipped across <strong>AWS</strong>, <strong>Azure</strong>, and <strong>Google Cloud</strong>.
+        </p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="#case-studies">Read Engineering Case Studies</a>
+          <a class="btn btn-secondary" href="https://github.com/AaronFilson">GitHub Profile (@AaronFilson)</a>
+          <a class="btn btn-secondary" href="https://www.linkedin.com/in/aaronfilson/">Connect on LinkedIn</a>
+        </div>
+
+        <div class="metrics-grid" aria-label="Engineering highlights">
+          <div class="metric-card">
+            <span class="metric-value">4,000+ restaurants</span>
+            <span class="metric-label">Served on Buyers Edge Platform Back Office (incl. half of top 100 US chains)</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-value">~25 POS integrations</span>
+            <span class="metric-label">Normalized into one trusted canonical accounting data model</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-value">4,450+ CI tests</span>
+            <span class="metric-label">97% server &amp; 99% client coverage, WCAG 2.2 AA axe, SLSA &amp; Observatory A+ on Glazecalc</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-value">57+ ADRs written</span>
+            <span class="metric-label">Architecture decision records &amp; STRIDE threat models kept beside the code</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="experience" class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Commercial SaaS &amp; Data Architecture</h2>
+          <p class="section-sub">
+            Turning messy, multi-vendor operational feeds into financial and accounting records operators can rely on.
+          </p>
+        </div>
+
+        <article class="experience-panel">
+          <div class="exp-header">
+            <h3>Senior Software Engineer — Buyers Edge Platform (Back Office)</h3>
+            <span class="exp-meta">Enterprise Restaurant Operations &amp; Accounting SaaS</span>
+          </div>
+          <p>
+            <strong>Back Office</strong> is an operations, inventory, and accounting SaaS platform used by
+            <strong>4,000+ restaurants</strong> across the United States, including half of the top 100 US chains.
+          </p>
+          <ul>
+            <li>
+              <strong>Canonical POS-to-Accounting Data Model:</strong> Designed the data model that normalizes heterogeneous
+              point-of-sale data across <strong>~25 distinct POS systems</strong> into consistent, accounting-ready views
+              operators and finance teams can trust.
+            </li>
+            <li>
+              <strong>Applied AI &amp; Agent Tooling:</strong> Built AI agents and internal agent-authoring tooling during
+              company hackathons, carrying those human-in-the-loop safety and evaluation patterns into production-grade
+              MCP OAuth 2.1 servers and multi-provider document extraction pipelines.
+            </li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section id="case-studies" class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Engineering Case Studies</h2>
+          <p class="section-sub">
+            Written architecture walkthroughs: trade-offs, operational constraints, failure modes, and what automated gates caught.
+          </p>
+        </div>
+
+        <div class="case-grid">
+          <article class="case-card">
+            <div>
+              <div class="case-kicker">Case Study · Legacy Modernization &amp; AI Guardrails</div>
+              <h3>Reviving a 2017 App into a 105-Language Production System</h3>
+              <p>
+                How a dormant 2017 AngularJS / Express 4 calculator became an Observatory A+, SLSA-attested product on a
+                ~$13/mo Graviton budget — and what deterministic CI gates caught while directing an AI coding agent.
+              </p>
+              <ul class="case-points">
+                <li>Extracting pure domain chemistry before touching UI or server frameworks</li>
+                <li>Keyless AWS OIDC → single-document SSM deploys with automatic rollback</li>
+                <li>OpenID-certified OAuth 2.1 authorization server for official MCP Registry clients</li>
+                <li>Blind back-translation verification for safety guidance across 105 languages</li>
+              </ul>
+            </div>
+            <a class="card-link" href="case-studies/glazecalc.html">Read the Glazecalc case study →</a>
+          </article>
+
+          <article class="case-card">
+            <div>
+              <div class="case-kicker">Architecture Deep Dive · Multi-Tenant B2B SaaS</div>
+              <h3>Two-Layer Tenant Isolation, Double-Entry Ledgers &amp; Propose/Approve MCP</h3>
+              <p>
+                Inside <strong>Studio Manager</strong>: building a modular monolith on Java 25, Spring Boot 4.1, Spring Modulith,
+                and PostgreSQL 18 where tenant boundaries, balanced books, and AI mutations are enforced structurally.
+              </p>
+              <ul class="case-points">
+                <li>PostgreSQL 18 RLS bound via Java 25 <code>ScopedValue</code> + Hibernate <code>@TenantId</code> behind a startup bypass guard</li>
+                <li>Database-enforced double-entry ledger &amp; transactional outbox to webhooks and Kafka</li>
+                <li>MCP OAuth 2.1 where AI assistants read freely and writes wait as staff-approved proposals</li>
+                <li>Side-by-side invoice extraction across Claude, Google Document AI (keyless WIF), and Azure Document Intelligence</li>
+              </ul>
+            </div>
+            <a class="card-link" href="case-studies/studiomanager-architecture.html">Read the Studio Manager architecture study →</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="systems" class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Flagship Systems &amp; Open-Source Work</h2>
+          <p class="section-sub">
+            I’m a potter off the keyboard, so several of my open-source systems solve real chemical, mechanical, and studio-operations
+            problems — built with enterprise security, formal ADRs, and multi-cloud CI/CD.
+          </p>
+        </div>
+
+        <div class="filter-bar" role="toolbar" aria-label="Filter projects by engineering focus">
+          <button class="filter-pill" type="button" data-filter="all" aria-pressed="true">All Systems (8)</button>
+          <button class="filter-pill" type="button" data-filter="saas" aria-pressed="false">Enterprise SaaS &amp; Cloud</button>
+          <button class="filter-pill" type="button" data-filter="ai" aria-pressed="false">AI, MCP &amp; Evals</button>
+          <button class="filter-pill" type="button" data-filter="systems" aria-pressed="false">Systems, Crypto &amp; GPU</button>
+          <button class="filter-pill" type="button" data-filter="scientific" aria-pressed="false">Scientific &amp; Hardware</button>
+        </div>
+        <p id="filter-status" class="exp-meta" aria-live="polite">Showing 8 of 8 flagship projects.</p>
+
+        <div class="project-grid">
+          <article class="project-card" data-categories="saas ai">
+            <div class="project-top">
+              <h3>Studio Manager</h3>
+              <span class="badge">Azure Container Apps</span>
+            </div>
+            <p class="stack-line">Java 25 · Spring Boot 4.1 · Spring Modulith · PostgreSQL 18 · Kafka · React 19 · Expo</p>
+            <p class="project-desc">
+              Multi-tenant SaaS platform running community studio operations: piece lifecycle, kiln queues, firing fees,
+              double-entry accounting, inventory par levels, supplier invoice reading, and human-approved MCP assistant actions.
+            </p>
+            <ul class="project-highlights">
+              <li>Two-layer tenant isolation (PostgreSQL RLS + <code>@TenantId</code>) &amp; passwordless managed-identity DB access</li>
+              <li>OpenAPI-first REST + AsyncAPI 3.0 Kafka outbox; build fails on contract drift or Error Prone/NullAway warnings</li>
+              <li>Tested with Testcontainers (Postgres &amp; Kafka), <code>jqwik</code> property-based ledger invariants, and Playwright</li>
+            </ul>
+            <div class="project-links">
+              <a href="case-studies/studiomanager-architecture.html">Architecture Study</a>
+              <a href="https://github.com/AaronFilson/studiomanager">GitHub Repo</a>
+              <a href="https://github.com/AaronFilson/studiomanager/tree/main/docs/adr">26 ADRs</a>
+            </div>
+          </article>
+
+          <article class="project-card" data-categories="saas ai scientific">
+            <div class="project-top">
+              <h3>Glazecalc</h3>
+              <span class="badge badge-live">Live · glazecalcapp.com</span>
+            </div>
+            <p class="stack-line">Angular 22 · TypeScript · Node 24 / Express 5 · MongoDB 9 · OAuth 2.1 · AWS</p>
+            <p class="project-desc">
+              Glaze and clay-body chemistry platform with unity molecular formulas, constrained least-squares material substitution,
+              lead-free conversion, and an official MCP Registry server protected by its own OAuth 2.1 authorization server.
+            </p>
+            <ul class="project-highlights">
+              <li>105 live languages (incl. RTL) with 24,400+ prerendered SSG pages, offline PWA, and 237 sourced materials/colorants</li>
+              <li>4,450+ automated tests (97% server / 99% client coverage, 450+ Playwright + axe WCAG 2.2 AA tests)</li>
+              <li>WebAuthn passkeys, TOTP MFA, Mozilla HTTP Observatory A+, SBOM + signed SLSA provenance, ~$13/mo Graviton ops</li>
+            </ul>
+            <div class="project-links">
+              <a href="https://glazecalcapp.com">Live App</a>
+              <a href="case-studies/glazecalc.html">Case Study</a>
+              <a href="https://github.com/AaronFilson/glazecalc">GitHub Repo</a>
+              <a href="https://github.com/AaronFilson/glazecalc-core">glazecalc-core</a>
+            </div>
+          </article>
+
+          <article class="project-card" data-categories="systems scientific">
+            <div class="project-top">
+              <h3>Glaze Vault</h3>
+              <span class="badge">TestFlight &amp; Play Internal</span>
+            </div>
+            <p class="stack-line">Rust · Tauri 2 · SQLCipher · Argon2id · HPKE (RFC 9180) · TLS 1.3 / SPAKE2 · React 19</p>
+            <p class="project-desc">
+              Encrypted, zero-cloud desktop (macOS, Windows, Linux) and mobile (iOS, Android) vault for studios and industrial
+              teams managing proprietary ceramic formulations, lot traceability, and role-gated coded batch sheets.
+            </p>
+            <ul class="project-highlights">
+              <li>Trusted Rust core (XChaCha20-Poly1305, HPKE, Ed25519-signed revisions, tamper-evident chained audit logs)</li>
+              <li>Blind LAN host daemon (<code>hostd</code>) syncing desktop and phone replicas over <code>rustls</code> TLS 1.3 + SPAKE2 pairing</li>
+              <li>CI exercises real system-service installs on macOS/Windows/Linux plus Android emulator &amp; iOS simulator suites</li>
+            </ul>
+            <div class="project-links">
+              <a href="https://github.com/AaronFilson/glaze-vault">GitHub Repo</a>
+              <a href="https://github.com/AaronFilson/glaze-vault/tree/main/docs/adr">ADRs</a>
+            </div>
+          </article>
+
+          <article class="project-card" data-categories="scientific ai">
+            <div class="project-top">
+              <h3>Kilndesigner (Engine v2)</h3>
+              <span class="badge">98%+ Branch Coverage</span>
+            </div>
+            <p class="stack-line">Python 3.14 · FastAPI · SciPy / HiGHS · Cantera · SUNDIALS DAE · DuckDB · React 19 · MCP</p>
+            <p class="project-desc">
+              First-principles kiln engineering workspace and MCP server validated against 52 built reference kilns, reporting
+              explicit provenance steps and sourced working for every structural and thermal calculation.
+            </p>
+            <ul class="project-highlights">
+              <li>HiGHS LP limit-analysis masonry statics across flat, sprung, catenary, pointed, sail-dome, and crossing-vault roofs</li>
+              <li>Transient 1D wall + 2D FEM ground heat transfer, Monte Carlo/WSGG radiation, and Cantera combustion (incl. reduction <code>λ &lt; 1</code>)</li>
+              <li>Outputs 2D SVG architectural blueprints, brick/castable bills of materials, and printable SVG/HTML build plans</li>
+            </ul>
+            <div class="project-links">
+              <a href="https://github.com/AaronFilson/kilndesigner">GitHub Repo</a>
+              <a href="https://github.com/AaronFilson/kilndesigner/tree/main/docs/adr">ADRs</a>
+            </div>
+          </article>
+
+          <article class="project-card" data-categories="systems scientific">
+            <div class="project-top">
+              <h3>Kilnscrub</h3>
+              <span class="badge">Single Static Binary</span>
+            </div>
+            <p class="stack-line">Go 1.24 (CGO_ENABLED=0) · Next.js 15 · React 19 · Three.js · Modbus RTU · SSE</p>
+            <p class="project-desc">
+              Zero-runtime-dependency Go engineering toolkit, embedded 3D/2D web studio, CAD/BOM build-packet exporter, and
+              active closed-loop PID &amp; fail-safe hardware controller for studio and off-grid kiln exhaust scrubbers.
+            </p>
+            <ul class="project-highlights">
+              <li>NIST Shomate, IAPWS-95, Calvert <code>d50</code>, Ergun/Eckert packed-bed hydraulics validated to <code>&lt;= 1e-6</code> against offline scientific oracles</li>
+              <li>Exports <code>.stl</code> meshes, unfolded <code>.dxf</code> cut patterns, COTS BOMs, and NEC/NFPA 86/IPC code-aligned shop plans</li>
+              <li>Pure-Go Modbus RTU safety daemon with <code>200°F</code> / <code>&lt;0.25 GPM</code> fail-open interlocks and fault-injection HAL</li>
+            </ul>
+            <div class="project-links">
+              <a href="https://github.com/AaronFilson/kilnscrub">GitHub Repo</a>
+            </div>
+          </article>
+
+          <article class="project-card" data-categories="systems saas">
+            <div class="project-top">
+              <h3>Omnifilter</h3>
+              <span class="badge badge-live">Live · Cloud Run</span>
+            </div>
+            <p class="stack-line">C++ N-API · OpenCL · WebGPU (WGSL / Dawn) · WebGL2 · ONNX Runtime · Angular 22</p>
+            <p class="project-desc">
+              57 GPU-accelerated photo filters, multi-layer W3C blend stacks, live camera shaders, reaction-diffusion animations,
+              and neural style transfer running identical filter plans across native OpenCL, WebGPU, and WebGL2.
+            </p>
+            <ul class="project-highlights">
+              <li>ABI-stable C++ N-API OpenCL addon with SHA-256-verified cross-platform prebuilds and adaptive GPU watchdog banding</li>
+              <li>Pixel-by-pixel equivalence assertions across server OpenCL, browser WebGPU, and reference JS convolutions in CI</li>
+              <li>Dependency-free Web Worker GIF89a encoder and Lighthouse-gated mobile-first Angular 22 client</li>
+            </ul>
+            <div class="project-links">
+              <a href="https://omnifilter-3uthre4zva-uc.a.run.app">Live App</a>
+              <a href="https://github.com/ocgears/omnifilter">GitHub Repo</a>
+            </div>
+          </article>
+
+          <article class="project-card" data-categories="saas scientific">
+            <div class="project-top">
+              <h3>DCI Tailor</h3>
+              <span class="badge badge-live">Live · dci-tailor.glazecalcapp.com</span>
+            </div>
+            <p class="stack-line">Ruby 3.3 · Rails 8.1 · PostgreSQL 16 / PostGIS 3.4 · Hotwire · Tailwind v4 · Kamal 2</p>
+            <p class="project-desc">
+              Zero-auth, offline-capable PWA field evaluation, environmental hazard screening, empirical studio testing, and
+              geoanalytical lab-handoff guide for locally collected clays, rocks, sands, and wood ash.
+            </p>
+            <ul class="project-highlights">
+              <li>Deliberately refuses to guess chemical formulas from maps; surfaces real observed oxide min–max spread across 12+ OGC/WFS surveys</li>
+              <li>Concurrent multi-registry Safety &amp; Pollution Screening Map (EPA Superfund/RCRA/FRS, USGS MRDS, EA Landfills, Overpass) with per-source status transparency</li>
+              <li>ARM64 container deploys via Kamal 2 over AWS SSM (zero open SSH ports) with RuboCop, Brakeman, and system tests</li>
+            </ul>
+            <div class="project-links">
+              <a href="https://dci-tailor.glazecalcapp.com">Live App</a>
+              <a href="https://github.com/AaronFilson/detective-ceramic-ingredient-tailor">GitHub Repo</a>
+            </div>
+          </article>
+
+          <article class="project-card" data-categories="saas">
+            <div class="project-top">
+              <h3>Updraft Pottery Studio</h3>
+              <span class="badge badge-live">Live · updraftpotterystudio.com</span>
+            </div>
+            <p class="stack-line">AWS Lambda · CloudFront OAC · Private S3 · Square APIs · CloudFormation · Playwright</p>
+            <p class="project-desc">
+              Commercial e-commerce storefront for a Tacoma ceramics studio processing real Square payments for one-of-a-kind
+              pieces with zero framework overhead and strict origin isolation.
+            </p>
+            <ul class="project-highlights">
+              <li>Serialized concurrency-1 checkout Lambda + in-memory recent-sales ledger proven under a 12-buyer live contention load test (1 charged, 11 cleanly declined)</li>
+              <li>Private S3 + <code>AWS_IAM</code> Lambda Function URLs signed by CloudFront OAC; keyless GitHub Actions OIDC deploys</li>
+              <li>Build-time AVIF/WebP image pipeline, JSDoc TypeScript checking, axe WCAG checks, and 98–100 phone Lighthouse budgets</li>
+            </ul>
+            <div class="project-links">
+              <a href="https://updraftpotterystudio.com">Live Storefront</a>
+              <a href="https://github.com/AaronFilson/updraftwebsite">GitHub Repo</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="guardrails" class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>How I Direct AI Agents &amp; Enforce Quality</h2>
+          <p class="section-sub">
+            I direct coding agents (Claude Code) daily across 10+ repositories and 6+ languages the way I lead a fast engineer:
+            written architecture and threat boundaries come first, and automated checks do not trust the author.
+          </p>
+        </div>
+
+        <div class="guardrail-grid">
+          <div class="guardrail-card">
+            <h3>1. Plans, ADRs &amp; Threat Models First</h3>
+            <p>
+              Non-trivial features begin as written plans and Architecture Decision Records stating what was chosen, why, and
+              what it costs — paired with STRIDE threat models on multi-tenant, cryptographic, and OAuth surfaces.
+            </p>
+          </div>
+          <div class="guardrail-card">
+            <h3>2. Contracts That Fail the Build on Drift</h3>
+            <p>
+              OpenAPI-first server/client codegen, AsyncAPI event schemas, <code>import-linter</code> / Spring Modulith module
+              boundary tests, strict static typing (<code>Error Prone + NullAway -Werror</code>, Pyright strict, <code>tsc</code>),
+              and CI checks that verify README metrics against real test runs.
+            </p>
+          </div>
+          <div class="guardrail-card">
+            <h3>3. Adversarial Security &amp; Supply Chain</h3>
+            <p>
+              Keyless OIDC cloud deploys (no long-lived cloud keys or open SSH), CodeQL, Brakeman, <code>npm audit</code>,
+              pinned GitHub Action SHAs, SBOMs with signed SLSA build provenance, and human-approval gates before AI/MCP mutations.
+            </p>
+          </div>
+          <div class="guardrail-card">
+            <h3>4. Multi-Layer Verification &amp; Live Probes</h3>
+            <p>
+              Real-infrastructure integration suites (Testcontainers, property-based shrinking via <code>jqwik</code> &amp; Hypothesis),
+              cross-browser Playwright + axe WCAG 2.2 AA checks, Lighthouse CI budgets, contention load tests, and post-deploy synthetic monitoring.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="stack" class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Technical Stack</h2>
+        </div>
+
+        <dl class="skills-dl">
+          <dt>Languages</dt>
+          <dd>Java (17–25), TypeScript, JavaScript, SQL, Python (3.14), Go (1.24), Rust, Ruby (3.3), C++</dd>
+
+          <dt>Backend &amp; Systems</dt>
+          <dd>Spring Boot 4.1, Spring Modulith, Hibernate / JPA, Node.js 24 / Express 5, FastAPI, Ruby on Rails 8.1, Tauri 2, OpenCL / WebGPU</dd>
+
+          <dt>Frontend &amp; Mobile</dt>
+          <dd>Angular 22 (standalone, signals, zoneless, SSR/SSG), React 19, TanStack Router &amp; Query, Next.js 15, Expo / React Native, Hotwire, Astro, Three.js, PWA</dd>
+
+          <dt>Data &amp; Messaging</dt>
+          <dd>PostgreSQL 18 (Row-Level Security, PostGIS), MySQL, DB2, MongoDB 9, Redis / Valkey, Apache Kafka (transactional outbox), DuckDB / Parquet, SQLCipher</dd>
+
+          <dt>Cloud &amp; Delivery</dt>
+          <dd>AWS (EC2 Graviton, Lambda, S3, CloudFront OAC, SES, SSM, CloudFormation/SAM/CDK), Azure Container Apps, Google Cloud Run, Terraform, Kamal 2, Docker, GitHub Actions, CircleCI</dd>
+
+          <dt>Security &amp; AI</dt>
+          <dd>OAuth 2.0 / 2.1 &amp; OIDC (PKCE, Spring Auth Server, <code>oidc-provider</code>), WebAuthn Passkeys, Entra External ID, Argon2id / HPKE / Ed25519 / SPAKE2, SLSA / SBOM, Model Context Protocol (MCP) Servers, Claude API, Google Document AI, Azure Document Intelligence</dd>
+
+          <dt>Verification &amp; Ops</dt>
+          <dd>JUnit, Testcontainers, <code>jqwik</code>, Hypothesis, Error Prone / NullAway, JaCoCo, pytest, Vitest, Mocha, Playwright, Cypress, axe-core (WCAG 2.2 AA), Lighthouse CI, k6, CodeQL, OpenTelemetry</dd>
+        </dl>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div>
+        <strong>Aaron Filson</strong> · Senior Full Stack Software Engineer · Tacoma, WA (Remote)
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/AaronFilson">GitHub</a>
+        <a href="https://www.linkedin.com/in/aaronfilson/">LinkedIn</a>
+        <a href="case-studies/glazecalc.html">Glazecalc Case Study</a>
+        <a href="case-studies/studiomanager-architecture.html">Studio Manager Architecture</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/site.js" defer></script>
+</body>
+</html>
