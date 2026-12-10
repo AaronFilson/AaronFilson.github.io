@@ -5,12 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Case Study: Reviving Glazecalc &amp; Directing AI Agents — Aaron Filson</title>
   <meta name="description" content="How a dormant 2017 AngularJS app became a 105-language, 4,450-test, Observatory A+ product with an OAuth 2.1 MCP server on ~$13/month — and what CI gates caught.">
+  <meta name="author" content="Aaron Filson">
   <link rel="canonical" href="https://aaronfilson.github.io/case-studies/glazecalc.html">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Aaron Filson">
   <meta property="og:title" content="Reviving a 2017 Glaze Calculator &amp; Directing AI Agents with Guardrails">
   <meta property="og:description" content="Domain-first refactoring, keyless $13/mo AWS Graviton deploys, OAuth 2.1 for MCP clients, blind back-translation across 105 languages, and bugs caught by automated checks.">
   <meta property="og:url" content="https://aaronfilson.github.io/case-studies/glazecalc.html">
+  <meta property="og:image" content="https://aaronfilson.github.io/assets/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Aaron Filson — Engineering Case Study: Reviving Glazecalc &amp; Directing AI Agents">
+  <meta name="twitter:card" content="summary_large_image">
   <script>
     (function () {
       try {
@@ -20,6 +27,22 @@
     })();
   </script>
   <link rel="stylesheet" href="../assets/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "Reviving a 2017 Glaze Calculator — and Directing Coding Agents Without Trusting the Author",
+    "description": "How a dormant 2017 AngularJS app became a 105-language, 4,450-test, Observatory A+ product with an OAuth 2.1 MCP server on ~$13/month — and what CI gates caught.",
+    "url": "https://aaronfilson.github.io/case-studies/glazecalc.html",
+    "image": "https://aaronfilson.github.io/assets/og-image.png",
+    "dateModified": "2026-12-10",
+    "author": {
+      "@type": "Person",
+      "name": "Aaron Filson",
+      "url": "https://aaronfilson.github.io/"
+    }
+  }
+  </script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to main content</a>
@@ -50,7 +73,7 @@
         <p class="article-meta">
           System: <a href="https://glazecalcapp.com">glazecalcapp.com</a> ·
           Source: <a href="https://github.com/AaronFilson/glazecalc">github.com/AaronFilson/glazecalc</a> ·
-          31 Architecture Decision Records
+          <a href="https://github.com/AaronFilson/glazecalc/tree/master/docs/adr">31 Architecture Decision Records</a>
         </p>
       </div>
     </header>
@@ -167,7 +190,7 @@ GitHub Actions (OIDC, no stored AWS keys) ──SSM Document──▶ Pull GHCR 
         </div>
         <ul>
           <li><strong>Test-only globals leaked into production compilation:</strong> A test helper referencing Vitest’s <code>vi</code> global was moved into a shared module compiled by the production Angular build. Unit tests passed; CI’s production build halted immediately.</li>
-          <li><strong> Prettier line-wrapping blind spot in README verification:</strong> An early version of <code>scripts/readme-numbers.mjs</code> matched single-line claims only, silently skipping numbers Prettier wrapped across lines. Adding an independent <code>mention</code> detector turned any unreadable number mention into a hard CI failure — immediately catching a 92% vs. 91.41% drift.</li>
+          <li><strong>Prettier line-wrapping blind spot in README verification:</strong> An early version of <code>scripts/readme-numbers.mjs</code> matched single-line claims only, silently skipping numbers Prettier wrapped across lines. Adding an independent <code>mention</code> detector turned any unreadable number mention into a hard CI failure — immediately catching a 92% vs. 91.41% drift.</li>
           <li><strong>Linux vs. Windows font metrics at 320px:</strong> Playwright tests passed on Windows locally, then failed in Ubuntu CI because wider Linux glyphs pushed a recipe table 29px past a 320px phone viewport. Running Linux Playwright inside WSL Docker (<code>npm run test:e2e:linux</code>) made viewport &amp; WCAG 2.2 AA axe checks deterministic across environments.</li>
           <li><strong>Dependency vulnerability audit before merge:</strong> A suggested Lighthouse wrapper arrived with nine high-severity transitive advisories; <code>npm audit</code> blocked it before commit.</li>
         </ul>
@@ -194,9 +217,9 @@ GitHub Actions (OIDC, no stored AWS keys) ──SSM Document──▶ Pull GHCR 
                 <td><strong>97%</strong> server · <strong>99%</strong> Angular client · <strong>98%+</strong> core branch coverage</td>
               </tr>
               <tr>
-                <td>Sourced materials &amp; colorants</td>
-                <td>53 (unsourced)</td>
-                <td><strong>237</strong> (196 materials + 41 colorants/additives with manufacturer data sheets)</td>
+                <td>Sourced materials, colorants &amp; clays</td>
+                <td>53 materials (unsourced)</td>
+                <td><strong>237</strong> materials/colorants (196 + 41) + <strong>168</strong> clay bodies with manufacturer data sheets</td>
               </tr>
               <tr>
                 <td>Languages &amp; SSG reach</td>

@@ -1,10 +1,11 @@
 // Static verification suite for AaronFilson.github.io:
-// checks HTML pages for required accessibility landmarks, canonical/meta tags,
-// local asset & internal link integrity, and absence of stale portfolio metrics.
+// checks HTML pages for required accessibility landmarks, canonical/Open Graph/JSON-LD metadata,
+// local asset & internal link integrity, sitemap coverage, pinned CI Action SHAs, and portfolio metrics.
 import fs from 'node:fs';
 import path from 'node:path';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
+const SITE_ORIGIN = 'https://aaronfilson.github.io';
 const PAGES = [
   'index.html',
   'case-studies/glazecalc.html',
@@ -15,11 +16,17 @@ const FORBIDDEN_PATTERNS = [
   { pattern: /\b57\s+(?:live\s+)?languages\b/i, reason: 'Stale Glazecalc language count (expected 105)' },
   { pattern: /11,500\s+SSG/i, reason: 'Stale Glazecalc SSG page count (expected 24,400+)' },
   { pattern: /3,950\+\s+tests/i, reason: 'Stale Glazecalc test count (expected 4,450+)' },
-  { pattern: /7-tier/i, reason: 'Stale pre-pivot DCI Tailor geostatistics claim' }
+  { pattern: /7-tier/i, reason: 'Stale pre-pivot DCI Tailor geostatistics claim' },
+  { pattern: /\bSpring Boot 4\.1\b/i, reason: 'Stale Studio Manager Spring Boot version (expected 4.2)' },
+  { pattern: /\bNext\.js 15\b/i, reason: 'Stale Kilnscrub Next.js version (expected 16)' },
+  { pattern: /\b57\+\s+ADRs\b/i, reason: 'Understated total ADR count across flagship repos (expected 110+)' }
 ];
 
 const errors = [];
 const titles = new Set();
+const sitemapXml = fs.existsSync(path.join(ROOT, 'sitemap.xml'))
+  ? fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8')
+  : '';
 
 for (const rel of PAGES) {
   const full = path.join(ROOT, rel);
@@ -29,6 +36,7 @@ for (const rel of PAGES) {
   }
   const html = fs.readFileSync(full, 'utf8');
   const dir = path.dirname(full);
+  const expectedUrl = rel === 'index.html' ? `${SITE_ORIGIN}/` : `${SITE_ORIGIN}/${rel}`;
 
   if (!/^<!doctype html>/i.test(html.trimStart())) {
     errors.push(`${rel}: missing <!doctype html>`);
@@ -49,9 +57,49 @@ for (const rel of PAGES) {
   if (!/<meta\s+name="description"\s+content="[^"]{30,}"/i.test(html)) {
     errors.push(`${rel}: missing or too-short <meta name="description">`);
   }
-  if (!/<link\s+rel="canonical"\s+href="https:\/\/aaronfilson\.github\.io\//i.test(html)) {
-    errors.push(`${rel}: missing canonical link`);
+  if (!html.includes(`<link rel="canonical" href="${expectedUrl}">`)) {
+    errors.push(`${rel}: canonical link must equal "${expectedUrl}"`);
   }
+  if (!html.includes(`<meta property="og:url" content="${expectedUrl}">`)) {
+    errors.push(`${rel}: og:url must equal "${expectedUrl}"`);
+  }
+  for (const ogProp of ['og:type', 'og:site_name', 'og:title', 'og:description', 'og:image', 'og:image:alt']) {
+    const ogRegex = new RegExp(`<meta\\s+property="${ogProp}"\\s+content="([^"]+)"`, 'i');
+    const match = html.match(ogRegex);
+    if (!match) {
+      errors.push(`${rel}: missing <meta property="${ogProp}">`);
+    } else if (ogProp === 'og:image') {
+      if (!match[1].startsWith(`${SITE_ORIGIN}/`)) {
+        errors.push(`${rel}: og:image must use absolute ${SITE_ORIGIN}/ URL`);
+      } else {
+        const imgRel = match[1].slice(`${SITE_ORIGIN}/`.length);
+        if (!fs.existsSync(path.join(ROOT, imgRel))) {
+          errors.push(`${rel}: og:image target does not exist on disk (${imgRel})`);
+        }
+      }
+    }
+  }
+
+  // Validate JSON-LD structured data blocks
+  const jsonLdBlocks = [...html.matchAll(/<script\s+type="application\/ld\+json">([\s\S]*?)<\/script>/gi)];
+  if (jsonLdBlocks.length === 0) {
+    errors.push(`${rel}: missing application/ld+json structured data`);
+  }
+  for (const block of jsonLdBlocks) {
+    try {
+      const parsed = JSON.parse(block[1]);
+      if (!parsed['@context'] || !parsed['@type']) {
+        errors.push(`${rel}: JSON-LD missing @context or @type`);
+      }
+    } catch (err) {
+      errors.push(`${rel}: invalid JSON-LD (${err.message})`);
+    }
+  }
+
+  if (!sitemapXml.includes(`<loc>${expectedUrl}</loc>`)) {
+    errors.push(`${rel}: missing <loc>${expectedUrl}</loc> in sitemap.xml`);
+  }
+
   if (!/<a\s+class="skip-link"\s+href="#main">/i.test(html) || !/<main\s+id="main">/i.test(html)) {
     errors.push(`${rel}: missing skip-link or <main id="main"> landmark`);
   }
@@ -96,9 +144,31 @@ for (const rel of PAGES) {
   }
 }
 
-for (const asset of ['assets/style.css', 'assets/site.js', 'assets/favicon.svg', 'robots.txt', 'sitemap.xml', '.nojekyll']) {
+for (const asset of [
+  'assets/style.css',
+  'assets/site.js',
+  'assets/favicon.svg',
+  'assets/og-image.png',
+  'robots.txt',
+  'sitemap.xml',
+  '.nojekyll'
+]) {
   if (!fs.existsSync(path.join(ROOT, asset))) {
     errors.push(`Missing required asset: ${asset}`);
+  }
+}
+
+// Verify GitHub Actions stay pinned to full 40-character commit SHAs
+const workflowPath = path.join(ROOT, '.github', 'workflows', 'ci.yml');
+if (!fs.existsSync(workflowPath)) {
+  errors.push('Missing .github/workflows/ci.yml');
+} else {
+  const wf = fs.readFileSync(workflowPath, 'utf8');
+  for (const match of wf.matchAll(/^\s*-?\s*uses:\s*([^\s#]+)/gm)) {
+    const ref = match[1];
+    if (!/@[0-9a-f]{40}$/.test(ref)) {
+      errors.push(`.github/workflows/ci.yml: unpinned GitHub Action "${ref}" (expected 40-char commit SHA)`);
+    }
   }
 }
 
@@ -107,4 +177,4 @@ if (errors.length) {
   process.exit(1);
 }
 
-console.log(`Verified ${PAGES.length} HTML pages, internal links, anchors, landmarks, and live metric consistency.`);
+console.log(`Verified ${PAGES.length} HTML pages, Open Graph & JSON-LD metadata, internal links, landmarks, pinned CI SHAs, and metric consistency.`);

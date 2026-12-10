@@ -2,10 +2,12 @@
   const root = document.documentElement;
   const btn = document.getElementById('theme-toggle');
 
+  const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
   function effectiveTheme() {
     const explicit = root.getAttribute('data-theme');
     if (explicit === 'dark' || explicit === 'light') return explicit;
-    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    return darkQuery.matches ? 'dark' : 'light';
   }
 
   function syncThemeButton() {
@@ -18,6 +20,9 @@
 
   if (btn) {
     syncThemeButton();
+    if (typeof darkQuery.addEventListener === 'function') {
+      darkQuery.addEventListener('change', syncThemeButton);
+    }
     btn.addEventListener('click', function () {
       const next = effectiveTheme() === 'dark' ? 'light' : 'dark';
       root.setAttribute('data-theme', next);
