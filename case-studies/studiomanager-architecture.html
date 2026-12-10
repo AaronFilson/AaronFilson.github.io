@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Architecture Study: Studio Manager Multi-Tenant SaaS — Aaron Filson</title>
-  <meta name="description" content="Architectural walkthrough of Studio Manager: Java 25, Spring Boot 4.1, Spring Modulith, PostgreSQL 18 RLS, double-entry accounting ledger, Kafka outbox, and MCP OAuth 2.1.">
+  <meta name="description" content="Architectural walkthrough of Studio Manager: Java 25, Spring Boot 4.2, Spring Modulith, PostgreSQL 18 RLS, double-entry accounting ledger, Kafka outbox, and MCP OAuth 2.1.">
   <link rel="canonical" href="https://aaronfilson.github.io/case-studies/studiomanager-architecture.html">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <meta property="og:type" content="article">
@@ -35,6 +35,7 @@
         <a href="glazecalc.html">Glazecalc Case Study</a>
         <a href="studiomanager-architecture.html" aria-current="page">Studio Manager Architecture</a>
         <a href="https://github.com/AaronFilson/studiomanager">Repo</a>
+        <a href="https://studiomanager.glazecalcapp.com">Live App</a>
         <button id="theme-toggle" class="theme-btn" type="button">Dark theme</button>
       </nav>
     </div>
@@ -47,6 +48,7 @@
         <div class="case-kicker">Architecture Study · Enterprise Java 25, Multi-Tenant SaaS &amp; Applied AI</div>
         <h1>Designing Multi-Tenant Financial &amp; AI-Assisted Operations SaaS in Java 25 and Spring Modulith</h1>
         <p class="article-meta">
+          System: <a href="https://studiomanager.glazecalcapp.com">studiomanager.glazecalcapp.com</a> ·
           Source: <a href="https://github.com/AaronFilson/studiomanager">github.com/AaronFilson/studiomanager</a> ·
           26 Architecture Decision Records · STRIDE Threat Model · Deployed on Azure Container Apps via Terraform
         </p>
@@ -69,7 +71,7 @@
         <h2>1. Modular Monolith With Test-Verified Boundaries</h2>
         <p>
           Microservices impose distributed-transaction and operational overhead long before an early-stage SaaS needs independent
-          team scaling. Studio Manager ships as a single deployable <strong>Spring Boot 4.1</strong> application on
+          team scaling. Studio Manager ships as a single deployable <strong>Spring Boot 4.2</strong> application on
           <strong>Java 25</strong> organized into 16 <strong>Spring Modulith</strong> domain modules (<code>studio</code>,
           <code>access</code>, <code>piece</code>, <code>kiln</code>, <code>schedule</code>, <code>ledger</code>,
           <code>supplies</code>, <code>maintenance</code>, <code>glaze</code>, <code>invoice</code>, <code>proposal</code>,
@@ -150,6 +152,7 @@
         <a href="../index.html">← Portfolio Overview</a> · <a href="glazecalc.html">← Previous: Glazecalc Case Study</a>
       </div>
       <div class="footer-links">
+        <a href="https://studiomanager.glazecalcapp.com">Live App</a>
         <a href="https://github.com/AaronFilson/studiomanager">GitHub Repository</a>
         <a href="https://github.com/AaronFilson/studiomanager/tree/main/docs/adr">All 26 ADRs</a>
       </div>
