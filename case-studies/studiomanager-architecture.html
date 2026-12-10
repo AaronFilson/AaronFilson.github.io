@@ -5,12 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Architecture Study: Studio Manager Multi-Tenant SaaS — Aaron Filson</title>
   <meta name="description" content="Architectural walkthrough of Studio Manager: Java 25, Spring Boot 4.2, Spring Modulith, PostgreSQL 18 RLS, double-entry accounting ledger, Kafka outbox, and MCP OAuth 2.1.">
+  <meta name="author" content="Aaron Filson">
   <link rel="canonical" href="https://aaronfilson.github.io/case-studies/studiomanager-architecture.html">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Aaron Filson">
   <meta property="og:title" content="Multi-Tenant Isolation, Double-Entry Ledgers &amp; Propose/Approve MCP in Java 25">
   <meta property="og:description" content="How Studio Manager enforces tenant isolation, balanced accounting, module boundaries, keyless Azure/GCP identity federation, and safe AI mutations.">
   <meta property="og:url" content="https://aaronfilson.github.io/case-studies/studiomanager-architecture.html">
+  <meta property="og:image" content="https://aaronfilson.github.io/assets/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Aaron Filson — Architecture Study: Studio Manager Multi-Tenant SaaS in Java 25 and Spring Modulith">
+  <meta name="twitter:card" content="summary_large_image">
   <script>
     (function () {
       try {
@@ -20,6 +27,22 @@
     })();
   </script>
   <link rel="stylesheet" href="../assets/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "Designing Multi-Tenant Financial & AI-Assisted Operations SaaS in Java 25 and Spring Modulith",
+    "description": "Architectural walkthrough of Studio Manager: Java 25, Spring Boot 4.2, Spring Modulith, PostgreSQL 18 RLS, double-entry accounting ledger, Kafka outbox, and MCP OAuth 2.1.",
+    "url": "https://aaronfilson.github.io/case-studies/studiomanager-architecture.html",
+    "image": "https://aaronfilson.github.io/assets/og-image.png",
+    "dateModified": "2026-12-10",
+    "author": {
+      "@type": "Person",
+      "name": "Aaron Filson",
+      "url": "https://aaronfilson.github.io/"
+    }
+  }
+  </script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to main content</a>
@@ -50,7 +73,9 @@
         <p class="article-meta">
           System: <a href="https://studiomanager.glazecalcapp.com">studiomanager.glazecalcapp.com</a> ·
           Source: <a href="https://github.com/AaronFilson/studiomanager">github.com/AaronFilson/studiomanager</a> ·
-          26 Architecture Decision Records · STRIDE Threat Model · Deployed on Azure Container Apps via Terraform
+          <a href="https://github.com/AaronFilson/studiomanager/tree/main/docs/adr">26 Architecture Decision Records</a> ·
+          <a href="https://github.com/AaronFilson/studiomanager/blob/main/docs/security/threat-model.md">STRIDE Threat Model</a> ·
+          Deployed on Azure Container Apps via Terraform
         </p>
       </div>
     </header>
@@ -105,10 +130,10 @@
             <strong>Database-enforced balanced books (<a href="https://github.com/AaronFilson/studiomanager/blob/main/docs/adr/0009-double-entry-ledger.md">ADR 9</a>):</strong>
             Member stored value, firing fees, tax by effective date, consignment splits, and instructor payables record into an
             immutable double-entry journal. Database constraints reject unbalanced journal entries, and <strong>jqwik</strong>
-            property-based tests with shrinking Hammer multi-step fee, refund, and split invariants across generated edge cases.
+            property-based tests with shrinking hammer multi-step fee, refund, and split invariants across generated edge cases.
           </li>
           <li>
-            <strong>Transactional outbox (<a href="https://github.com/AaronFilson/studiomanager/blob/main/docs/adr/0011-transactional-outbox-for-email.md">ADRs 11, 14, 15</a>):</strong>
+            <strong>Transactional outbox (<a href="https://github.com/AaronFilson/studiomanager/blob/main/docs/adr/0011-transactional-outbox-for-email.md">ADR 11</a>, <a href="https://github.com/AaronFilson/studiomanager/blob/main/docs/adr/0014-outbound-webhooks.md">ADR 14</a>, <a href="https://github.com/AaronFilson/studiomanager/blob/main/docs/adr/0015-event-streaming-to-kafka.md">ADR 15</a>):</strong>
             Outbound emails (Azure Communication Services), SSRF-safe HMAC-signed customer webhooks, and optional
             <strong>Apache Kafka</strong> domain events (governed by an AsyncAPI 3.0 contract) publish through Spring Modulith’s
             transactional event publication registry — preventing phantom notifications on rollback and guaranteeing retry on transient downstream failure.
@@ -122,7 +147,7 @@
         </p>
         <ul>
           <li>
-            <strong>Propose-and-approve MCP server (<a href="https://github.com/AaronFilson/studiomanager/blob/main/docs/adr/0022-mcp-on-the-official-sdk.md">ADRs 22 &amp; 26</a>):</strong>
+            <strong>Propose-and-approve MCP server (<a href="https://github.com/AaronFilson/studiomanager/blob/main/docs/adr/0022-mcp-on-the-official-sdk.md">ADR 22</a>, <a href="https://github.com/AaronFilson/studiomanager/blob/main/docs/adr/0026-mcp-oauth.md">ADR 26</a>):</strong>
             Built on the official MCP Java SDK, authenticating via personal API tokens or audience-bound <strong>MCP OAuth 2.1</strong>
             tokens (RFC 9728 / 7591 / 8707 metadata via a Spring Authorization Server bridge alongside Microsoft Entra External ID).
             Callers see only tools permitted by their live studio RBAC permissions and token scopes. Read tools execute directly;
