@@ -19,6 +19,7 @@ const FORBIDDEN_PATTERNS = [
   { pattern: /7-tier/i, reason: 'Stale pre-pivot DCI Tailor geostatistics claim' },
   { pattern: /\bSpring Boot 4\.1\b/i, reason: 'Stale Studio Manager Spring Boot version (expected 4.2)' },
   { pattern: /\bNext\.js 15\b/i, reason: 'Stale Kilnscrub Next.js version (expected 16)' },
+  { pattern: /\b26\s+(?:ADRs|Architecture Decision Records)\b/i, reason: 'Stale Studio Manager ADR count (expected 27)' },
   { pattern: /\b57\+\s+ADRs\b/i, reason: 'Understated total ADR count across flagship repos (expected 110+)' }
 ];
 
@@ -110,6 +111,20 @@ for (const rel of PAGES) {
   for (const { pattern, reason } of FORBIDDEN_PATTERNS) {
     if (pattern.test(html)) {
       errors.push(`${rel}: ${reason}`);
+    }
+  }
+
+  // Verify every <img> carries descriptive alt text and explicit numeric width/height (CLS = 0)
+  for (const imgMatch of html.matchAll(/<img\b([^>]*)>/gi)) {
+    const attrs = imgMatch[1];
+    const altMatch = attrs.match(/\balt="([^"]*)"/i);
+    const widthMatch = attrs.match(/\bwidth="(\d+)"/i);
+    const heightMatch = attrs.match(/\bheight="(\d+)"/i);
+    if (!altMatch || altMatch[1].trim().length < 15) {
+      errors.push(`${rel}: <img> missing descriptive alt (>= 15 chars)`);
+    }
+    if (!widthMatch || Number(widthMatch[1]) <= 0 || !heightMatch || Number(heightMatch[1]) <= 0) {
+      errors.push(`${rel}: <img> missing explicit positive integer width/height attributes`);
     }
   }
 

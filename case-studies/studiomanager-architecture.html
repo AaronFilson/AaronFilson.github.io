@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Architecture Study: Studio Manager Multi-Tenant SaaS — Aaron Filson</title>
-  <meta name="description" content="Architectural walkthrough of Studio Manager: Java 25, Spring Boot 4.2, Spring Modulith, PostgreSQL 18 RLS, double-entry accounting ledger, Kafka outbox, and MCP OAuth 2.1.">
+  <meta name="description" content="Architectural walkthrough of Studio Manager: Java 25, Spring Boot 4.2, Spring Modulith, PostgreSQL 18 RLS (2-replica k6 benchmarked), OpenTelemetry virtual-thread tracing, 31-doc 3-reader invoice eval, and MCP OAuth 2.1.">
   <meta name="author" content="Aaron Filson">
   <link rel="canonical" href="https://aaronfilson.github.io/case-studies/studiomanager-architecture.html">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="Aaron Filson">
   <meta property="og:title" content="Multi-Tenant Isolation, Double-Entry Ledgers &amp; Propose/Approve MCP in Java 25">
-  <meta property="og:description" content="How Studio Manager enforces tenant isolation, balanced accounting, module boundaries, keyless Azure/GCP identity federation, and safe AI mutations.">
+  <meta property="og:description" content="How Studio Manager enforces tenant isolation, balanced accounting, OpenTelemetry virtual-thread tracing, quantitative 3-reader invoice evals, and safe AI mutations.">
   <meta property="og:url" content="https://aaronfilson.github.io/case-studies/studiomanager-architecture.html">
   <meta property="og:image" content="https://aaronfilson.github.io/assets/og-image.png">
   <meta property="og:image:width" content="1200">
@@ -32,7 +32,7 @@
     "@context": "https://schema.org",
     "@type": "TechArticle",
     "headline": "Designing Multi-Tenant Financial & AI-Assisted Operations SaaS in Java 25 and Spring Modulith",
-    "description": "Architectural walkthrough of Studio Manager: Java 25, Spring Boot 4.2, Spring Modulith, PostgreSQL 18 RLS, double-entry accounting ledger, Kafka outbox, and MCP OAuth 2.1.",
+    "description": "Architectural walkthrough of Studio Manager: Java 25, Spring Boot 4.2, Spring Modulith, PostgreSQL 18 RLS, double-entry accounting ledger, OpenTelemetry virtual-thread tracing, 31-doc invoice evals, and MCP OAuth 2.1.",
     "url": "https://aaronfilson.github.io/case-studies/studiomanager-architecture.html",
     "image": "https://aaronfilson.github.io/assets/og-image.png",
     "dateModified": "2026-12-10",
@@ -57,8 +57,8 @@
         <a href="../index.html">Overview</a>
         <a href="glazecalc.html">Glazecalc Case Study</a>
         <a href="studiomanager-architecture.html" aria-current="page">Studio Manager Architecture</a>
+        <a href="https://studiomanager.glazecalcapp.com/?demo=1&amp;ui=b">Try Live Demo</a>
         <a href="https://github.com/AaronFilson/studiomanager">Repo</a>
-        <a href="https://studiomanager.glazecalcapp.com">Live App</a>
         <button id="theme-toggle" class="theme-btn" type="button">Dark theme</button>
       </nav>
     </div>
@@ -71,11 +71,13 @@
         <div class="case-kicker">Architecture Study · Enterprise Java 25, Multi-Tenant SaaS &amp; Applied AI</div>
         <h1>Designing Multi-Tenant Financial &amp; AI-Assisted Operations SaaS in Java 25 and Spring Modulith</h1>
         <p class="article-meta">
-          System: <a href="https://studiomanager.glazecalcapp.com">studiomanager.glazecalcapp.com</a> ·
+          Live: <a href="https://studiomanager.glazecalcapp.com">studiomanager.glazecalcapp.com</a>
+          (<a href="https://studiomanager.glazecalcapp.com/?demo=1&amp;ui=b">zero-signup Demo Clay Co. sandbox</a>) ·
           Source: <a href="https://github.com/AaronFilson/studiomanager">github.com/AaronFilson/studiomanager</a> ·
-          <a href="https://github.com/AaronFilson/studiomanager/tree/main/docs/adr">26 Architecture Decision Records</a> ·
-          <a href="https://github.com/AaronFilson/studiomanager/blob/main/docs/security/threat-model.md">STRIDE Threat Model</a> ·
-          Deployed on Azure Container Apps via Terraform
+          <a href="https://github.com/AaronFilson/studiomanager/tree/main/docs/adr">27 Architecture Decision Records</a> ·
+          <a href="https://github.com/AaronFilson/studiomanager/blob/main/docs/evals/invoice-readers.md">31-Doc Invoice Eval</a> ·
+          <a href="https://github.com/AaronFilson/studiomanager/blob/main/docs/benchmarks/load-test.md">2-Replica k6 RLS Benchmark</a> ·
+          <a href="https://github.com/AaronFilson/studiomanager/blob/main/docs/security/threat-model.md">STRIDE Threat Model</a>
         </p>
       </div>
     </header>
@@ -108,7 +110,7 @@
           <li><strong>Static null &amp; bug analysis:</strong> Java main sources compile with <strong>Error Prone</strong> and <strong>NullAway</strong> in JSpecify mode under <code>-Werror</code>.</li>
         </ul>
 
-        <h2>2. Two-Layer Multi-Tenant Isolation</h2>
+        <h2>2. Two-Layer Multi-Tenant Isolation &amp; Multi-Replica <code>k6</code> Benchmark</h2>
         <p>
           Application-layer <code>WHERE studio_id = ?</code> filters alone fail open if a single query forgets the predicate.
           Studio Manager layers two independent mechanisms (<a href="https://github.com/AaronFilson/studiomanager/blob/main/docs/adr/0003-tenant-isolation-with-row-level-security.md">ADR 3</a>,
@@ -117,14 +119,54 @@
         <pre><code>HTTP / MCP Request
   └──▶ Java 25 ScopedValue binds verified TenantContext
          ├──▶ Layer 1 (Write &amp; ORM): Hibernate @TenantId populates &amp; filters studio_id
-         └──▶ Layer 2 (Database Floor): Per-transaction SET LOCAL binds PostgreSQL 18 RLS policy
+         └──▶ Layer 2 (Database Floor): Per-transaction set_config(..., true) binds PostgreSQL 18 RLS
                 └──▶ Startup guard refuses boot if DB role has BYPASSRLS or superuser privileges</code></pre>
         <ul>
           <li><strong>Startup bypass guard:</strong> On boot, the API inspects its own PostgreSQL role attributes and refuses to start if misconfigured with <code>SUPERUSER</code> or <code>BYPASSRLS</code>.</li>
-          <li><strong>Role-ceiling background principals:</strong> Scheduled and async jobs execute under an explicit system principal bounded by a role ceiling rather than disabling tenant checks.</li>
+          <li><strong>Role-ceiling background principals:</strong> Scheduled and async jobs execute under an explicit system principal bounded by a role ceiling (<a href="https://github.com/AaronFilson/studiomanager/blob/main/docs/adr/0016-system-principal-for-background-work.md">ADR 16</a>) rather than disabling tenant checks.</li>
+          <li><strong>Measured 2-replica horizontal scaling (<a href="https://github.com/AaronFilson/studiomanager/blob/main/docs/benchmarks/load-test.md">load-test.md</a>):</strong> Because Java 25 virtual threads remove servlet thread-pool throttling, undersized connection pools become the primary tail-latency bottleneck under concurrent RLS transactions. Running <code>k6</code> at 48 concurrent VUs across 2 round-robin API replicas and 4 RLS-isolated studios (800 seeded pieces) quantified the impact of warm HikariCP pool sizing (<code>16</code>/replica), JDBC batch rewriting, and stage-filtered <code>Capped</code> (<code>LIMIT N+1</code>, zero <code>COUNT(*)</code>) pagination:</li>
         </ul>
 
-        <h2>3. Double-Entry Accounting &amp; Transactional Outbox</h2>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Metric (48 Concurrent VUs, 2 API Replicas + PG 18 RLS)</th>
+                <th>Before Tuning</th>
+                <th>After Tuning</th>
+                <th>Delta</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Scenario throughput (<code>iterations/s</code>)</td>
+                <td>58.45 iter/s</td>
+                <td><strong>88.24 iter/s</strong></td>
+                <td><strong>+51.0%</strong></td>
+              </tr>
+              <tr>
+                <td>RLS list read latency (<code>p50</code> / <code>p95</code> / <code>p99</code>)</td>
+                <td>234 ms / 1,075 ms / 1,454 ms</td>
+                <td><strong>188 ms / 424 ms / 620 ms</strong></td>
+                <td><strong>-60.6% p95</strong></td>
+              </tr>
+              <tr>
+                <td>Optimistic-lock contention <code>p95</code> (<code>@Version</code> moves)</td>
+                <td>1,018 ms</td>
+                <td><strong>444 ms</strong></td>
+                <td><strong>-56.4% p95</strong></td>
+              </tr>
+              <tr>
+                <td>Replica balance / cross-tenant leaks / <code>5xx</code> errors</td>
+                <td>50.0% : 50.0% / 0 / 0</td>
+                <td><strong>50.0% : 50.0% / 0 / 0</strong></td>
+                <td><strong>100% checks</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>3. Double-Entry Accounting, Outbox &amp; Virtual-Thread OpenTelemetry</h2>
         <ul>
           <li>
             <strong>Database-enforced balanced books (<a href="https://github.com/AaronFilson/studiomanager/blob/main/docs/adr/0009-double-entry-ledger.md">ADR 9</a>):</strong>
@@ -138,9 +180,30 @@
             <strong>Apache Kafka</strong> domain events (governed by an AsyncAPI 3.0 contract) publish through Spring Modulith’s
             transactional event publication registry — preventing phantom notifications on rollback and guaranteeing retry on transient downstream failure.
           </li>
+          <li>
+            <strong>OpenTelemetry across virtual threads (<a href="https://github.com/AaronFilson/studiomanager/blob/main/docs/adr/0013-opentelemetry-to-application-insights.md">ADR 13</a>, <a href="https://github.com/AaronFilson/studiomanager/blob/main/docs/runbooks/observability.md">observability runbook</a>):</strong>
+            <code>StudioTelemetry</code> stamps <code>tenant.studio_id</code> and <code>tenant.principal_kind</code> onto active spans
+            and installs a <code>Context.current()::wrap</code> decorator on Spring’s virtual-thread executor and parallel invoice-reader
+            pools — exporting to Azure Application Insights in production and OTLP / Grafana Tempo locally
+            (<code>docker compose --profile observability up -d</code>).
+          </li>
         </ul>
 
-        <h2>4. Human-in-the-Loop MCP OAuth 2.1 &amp; Multi-Provider Invoice Evals</h2>
+        <figure class="article-figure">
+          <img
+            src="../assets/images/sm-otel-invoice-waterfall.png"
+            alt="Grafana Tempo trace waterfall showing POST /invoices/{id}/complete handing off to async outbox.dispatch and invoice.reader.read with zero database spans during the 2.06-second Claude call"
+            width="1440"
+            height="900"
+            loading="lazy">
+          <figcaption>
+            Live Grafana Tempo waterfall: <code>POST .../invoices/{id}/complete</code> commits <code>EVENT_PUBLICATION</code>,
+            propagates trace context onto a virtual thread running as <code>tenant.principal_kind="SYSTEM"</code>, and executes
+            <code>invoice.reader.read</code> (<code>2.06 s</code>) with zero HikariCP connection held during external AI I/O.
+          </figcaption>
+        </figure>
+
+        <h2>4. Human-in-the-Loop MCP OAuth 2.1 &amp; 31-Document Invoice Evals</h2>
         <p>
           AI integrations in line-of-business software fail when assistants either lack scoped user identity or mutate operational
           records without oversight.
@@ -153,18 +216,117 @@
             Callers see only tools permitted by their live studio RBAC permissions and token scopes. Read tools execute directly;
             state-changing tools create <strong>pending proposals</strong> that staff review and approve or reject in the UI.
           </li>
+        </ul>
+
+        <figure class="article-figure">
+          <img
+            src="../assets/images/sm-assistant-suggestions-b.png"
+            alt="Workbench B Assistant Suggestions screen showing three pending MCP proposals with source token attribution and Approve or Reject controls"
+            width="1440"
+            height="900"
+            loading="lazy">
+          <figcaption>
+            Human-in-the-loop MCP governance in <strong>Workbench B</strong>: par-level reorder, maintenance schedule, and studio
+            notice proposals submitted over MCP wait with token attribution until staff click <code>Approve</code> or <code>Reject</code>.
+          </figcaption>
+        </figure>
+
+        <ul>
           <li>
-            <strong>Unified invoice-extraction interface &amp; side-by-side evals (<a href="https://github.com/AaronFilson/studiomanager/blob/main/docs/adr/0018-invoice-readers.md">ADR 18</a>):</strong>
-            Studios upload supplier PDFs/images to extract line items and update supply purchase prices. Three readers sit behind
-            one provider interface — <strong>Claude</strong> (studio BYO key, encrypted at rest), <strong>Azure Document Intelligence</strong>,
-            and <strong>Google Document AI</strong> (reached keylessly from Azure via cross-cloud Workload Identity Federation) —
-            with per-tenant monthly page caps and a <em>Compare Readers</em> mode showing extracted lines side by side against public invoice eval sets.
+            <strong>Unified invoice-extraction interface &amp; CI-gated quantitative eval (<a href="https://github.com/AaronFilson/studiomanager/blob/main/docs/adr/0018-invoice-readers.md">ADR 18</a>, <a href="https://github.com/AaronFilson/studiomanager/blob/main/docs/evals/invoice-readers.md">invoice-readers.md</a>):</strong>
+            Three providers sit behind one <code>InvoiceReader</code> interface — <strong>Claude Opus 5.5</strong> (studio BYO key,
+            encrypted at rest), <strong>Google Document AI</strong> (reached keylessly from Azure via cross-cloud Workload Identity
+            Federation), and <strong>Azure Document Intelligence</strong> — scored deterministically in CI across <strong>31 public &amp;
+            synthetic documents</strong> (<code>13 dev</code> / <code>18 test</code> splits, 96 line items) with order-preserving
+            longest-common-subsequence line alignment and deterministic arithmetic/freight reconciliation (<code>InvoiceChecks</code>):
           </li>
         </ul>
 
-        <h2>5. Passwordless Cloud Delivery &amp; Cold-Start Tuning</h2>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Provider</th>
+                <th>Recorded Field / Line Accuracy</th>
+                <th>Discrepancy Catch Rate</th>
+                <th>Cost / 1,000 Pages</th>
+                <th>Typical <code>p50</code> / <code>p95</code></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Claude Opus 5.5</strong> (structured JSON)</td>
+                <td>97.5% fields / 96.2% lines (9 ceramic cases)</td>
+                <td><strong>100%</strong> (0 misses, 0 false alarms)</td>
+                <td>$10.96 – $14.80</td>
+                <td>~2.1 s / ~4.8 s</td>
+              </tr>
+              <tr>
+                <td><strong>Google Document AI</strong> (Invoice Parser)</td>
+                <td>100.0% fields / 100.0% lines (freight fixture)</td>
+                <td>n/a (0 errors, 0 false alarms)</td>
+                <td>$10.00</td>
+                <td>~1.4 s / ~3.1 s</td>
+              </tr>
+              <tr>
+                <td><strong>Azure Document Intelligence</strong> (<code>prebuilt-invoice</code>)</td>
+                <td>85.7% fields / 100.0% lines (no shipping field)</td>
+                <td><strong>100%</strong> ($35 freight gap flagged)</td>
+                <td>$0.00 (F0) / $10.00 (S0)</td>
+                <td>~2.6 s / ~5.4 s</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <figure class="article-figure">
+          <img
+            src="../assets/images/sm-invoice-compare-b.png"
+            alt="Workbench B Compare Readers view showing Claude, Google Document AI, and Azure Document Intelligence side by side on Riverbend Clay Supply invoice RB-20417"
+            width="1440"
+            height="900"
+            loading="lazy">
+          <figcaption>
+            <em>Compare Readers</em> on Riverbend Clay Supply invoice <code>RB-20417</code>: Azure <code>prebuilt-invoice</code> omits
+            the $35.00 pallet freight field, and <code>InvoiceChecks</code> automatically flags the $35.00 subtotal+tax vs. total gap
+            before confirmation.
+          </figcaption>
+        </figure>
+
+        <h2>5. Dual-Persona UI, Zero-Tracker A/B Lab &amp; Zero-Signup Sandbox</h2>
         <ul>
-          <li><strong>Zero stored secrets in CI or DB access:</strong> GitHub Actions authenticates to Azure via OIDC federation to plan and apply <strong>Terraform</strong> (checked by <code>terraform test</code> and TFLint). Flyway migrations run as a dedicated container job under a separate managed identity before API rollout, and the runtime API authenticates to PostgreSQL 18 via Azure Managed Identity tokens.</li>
+          <li>
+            <strong>Classic A vs. Workbench B over one cache:</strong> A community studio serves two distinct postures — occasional
+            members checking whether a mug is out of the glaze kiln, and floor staff triaging dozens of pots, loading kilns, and
+            reconciling supplier bills. Both interfaces share one route tree, RBAC model, and TanStack Query cache, with a built-in
+            <code>localStorage</code> <strong>A/B Lab</strong> (<code>?ui=auto</code>) measuring task completions and switches with zero
+            third-party analytics SDKs.
+          </li>
+          <li>
+            <strong>Isolated in-browser Demo Clay Co. sandbox (<a href="https://github.com/AaronFilson/studiomanager/blob/main/docs/adr/0027-interactive-browser-demo-sandbox.md">ADR 27</a>):</strong>
+            Visitors opening <a href="https://studiomanager.glazecalcapp.com/?demo=1&amp;ui=b">/?demo=1&amp;ui=b</a> lazy-load a
+            stateful per-tab transport cloned from the Playwright screenshot fixtures — enabling instant (<code>&lt;100 ms</code>)
+            batch shelf moves, kiln loads, invoice reader comparisons, and MCP proposal approvals even when Azure Container Apps is
+            scaled to zero, with zero cloud LLM quota exposure or cross-visitor data vandalism.
+          </li>
+        </ul>
+
+        <figure class="article-figure">
+          <img
+            src="../assets/images/sm-ab-lab.png"
+            alt="Studio Manager Workbench B Today dashboard with the UI A/B Testing Lab popover open showing local task and switch telemetry"
+            width="1440"
+            height="900"
+            loading="lazy">
+          <figcaption>
+            <strong>Workbench B</strong> floor cockpit at Demo Clay Co. with the header <strong>A/B Lab</strong> popover open: visitors
+            flip between <code>Classic A</code> and <code>Workbench B</code> mid-task without losing state.
+          </figcaption>
+        </figure>
+
+        <h2>6. Passwordless Cloud Delivery &amp; Cold-Start Tuning</h2>
+        <ul>
+          <li><strong>Zero stored secrets in CI or DB access:</strong> GitHub Actions authenticates to Azure via OIDC federation to plan and apply <strong>Terraform</strong> (checked by <code>terraform test</code> and TFLint). Flyway migrations run as a dedicated container job under a separate managed identity before API rollout, and the runtime API authenticates to PostgreSQL 18 via Azure Managed Identity tokens (<a href="https://github.com/AaronFilson/studiomanager/blob/main/docs/adr/0005-passwordless-database-and-migration-job.md">ADR 5</a>, <a href="https://github.com/AaronFilson/studiomanager/blob/main/docs/adr/0006-terraform-and-keyless-ci.md">ADR 6</a>).</li>
           <li><strong>Scale-to-zero with JVM AOT cache (<a href="https://github.com/AaronFilson/studiomanager/blob/main/docs/adr/0008-jvm-aot-cache-for-cold-starts.md">ADR 8</a>):</strong> Azure Container Apps scales idle dev revisions to zero; training a Java 25 AOT cache during container image build trims JVM cold-start latency when waking on demand.</li>
         </ul>
       </div>
@@ -177,9 +339,10 @@
         <a href="../index.html">← Portfolio Overview</a> · <a href="glazecalc.html">← Previous: Glazecalc Case Study</a>
       </div>
       <div class="footer-links">
+        <a href="https://studiomanager.glazecalcapp.com/?demo=1&amp;ui=b">Try Live Demo</a>
         <a href="https://studiomanager.glazecalcapp.com">Live App</a>
         <a href="https://github.com/AaronFilson/studiomanager">GitHub Repository</a>
-        <a href="https://github.com/AaronFilson/studiomanager/tree/main/docs/adr">All 26 ADRs</a>
+        <a href="https://github.com/AaronFilson/studiomanager/tree/main/docs/adr">All 27 ADRs</a>
       </div>
     </div>
   </footer>
