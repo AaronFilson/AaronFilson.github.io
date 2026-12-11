@@ -182,10 +182,10 @@
                 and PostgreSQL 18 where tenant boundaries, balanced books, and AI mutations are enforced structurally.
               </p>
               <ul class="case-points">
-                <li>PostgreSQL 18 RLS bound via Java 25 <code>ScopedValue</code> + Hibernate <code>@TenantId</code> behind a startup bypass guard</li>
-                <li>Database-enforced double-entry ledger &amp; transactional outbox to webhooks and Kafka</li>
+                <li>PostgreSQL 18 RLS bound via Java 25 <code>ScopedValue</code> + Hibernate <code>@TenantId</code>, benchmarked across 2 replicas with <code>k6</code> (<code>+51%</code> throughput, <code>-61%</code> read <code>p95</code>)</li>
+                <li>Database-enforced double-entry ledger, transactional outbox, and OpenTelemetry virtual-thread trace propagation to Tempo &amp; Application Insights</li>
                 <li>MCP OAuth 2.1 where AI assistants read freely and writes wait as staff-approved proposals</li>
-                <li>Side-by-side invoice extraction across Claude, Google Document AI (keyless WIF), and Azure Document Intelligence</li>
+                <li>CI-gated 31-document invoice eval across Claude Opus 5.5, Google Document AI (keyless WIF), and Azure Document Intelligence (<code>100%</code> discrepancy catch rate)</li>
               </ul>
             </div>
             <a class="card-link" href="case-studies/studiomanager-architecture.html">Read the Studio Manager architecture study →</a>
@@ -225,15 +225,16 @@
               double-entry accounting, inventory par levels, supplier invoice reading, and human-approved MCP assistant actions.
             </p>
             <ul class="project-highlights">
-              <li>Two-layer tenant isolation (PostgreSQL RLS + <code>@TenantId</code>) &amp; passwordless managed-identity DB access</li>
-              <li>OpenAPI-first REST + AsyncAPI 3.0 Kafka outbox; build fails on contract drift or Error Prone/NullAway warnings</li>
-              <li>Tested with Testcontainers (Postgres &amp; Kafka), <code>jqwik</code> property-based ledger invariants, and Playwright</li>
+              <li>Two-layer tenant isolation (PostgreSQL 18 RLS + <code>@TenantId</code>), passwordless managed-identity DB access, and 2-replica <code>k6</code> load &amp; contention benchmarks</li>
+              <li>Dual-persona web UI (<strong>Classic A</strong> &amp; <strong>Workbench B</strong> with zero-tracker <code>localStorage</code> A/B Lab) and zero-signup interactive <strong>Demo Clay Co.</strong> sandbox</li>
+              <li>OpenTelemetry virtual-thread outbox/LLM tracing, CI-gated 31-doc 3-reader invoice eval, Testcontainers, <code>jqwik</code> ledger invariants, and Error Prone/NullAway (<code>-Werror</code>)</li>
             </ul>
             <div class="project-links">
+              <a href="https://studiomanager.glazecalcapp.com/?demo=1&amp;ui=b">Try Live Demo</a>
               <a href="https://studiomanager.glazecalcapp.com">Live App</a>
               <a href="case-studies/studiomanager-architecture.html">Architecture Study</a>
               <a href="https://github.com/AaronFilson/studiomanager">GitHub Repo</a>
-              <a href="https://github.com/AaronFilson/studiomanager/tree/main/docs/adr">26 ADRs</a>
+              <a href="https://github.com/AaronFilson/studiomanager/tree/main/docs/adr">27 ADRs</a>
             </div>
           </article>
 
